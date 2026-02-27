@@ -723,6 +723,24 @@ class SyneAgent:
             handler=self._tool_memory_store,
             requires_access_level="family",
         )
+        # Memory delete tool
+        self.tools.register(
+            name="memory_delete",
+            description="Delete memory entries by ID. Use with caution as this is destructive.",
+            parameters={
+                "type": "object",
+                "properties": {
+                    "memory_ids": {
+                        "type": "string",
+                        "description": "Comma-separated memory IDs to delete (e.g., "35,57")",
+                    },
+                },
+                "required": ["memory_ids"],
+            },
+            handler=self._tool_memory_delete,
+            requires_access_level="owner",
+        )
+
 
         # Sub-agent spawn tool
         self.tools.register(
@@ -1653,6 +1671,12 @@ class SyneAgent:
         results = await self.memory.recall(query, limit=limit, requester_access_level=access)
         if not results:
             return "No relevant memories found."
+
+    async def _tool_memory_delete(self, memory_ids: str) -> str:
+        """Tool handler: delete memory entries by ID."""
+        from .tools.memory_delete import memory_delete
+        return await memory_delete(memory_ids)
+
 
         lines = []
         for mem in results:
